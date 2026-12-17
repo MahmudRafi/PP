@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Paper Plane Glide</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --danger: #ef4444;
+      --success: #22c55e;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); overflow: hidden; height: 100vh; width: 100vw; }
+
+    /* Game View */
+    #game-view { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg, #7dd3fc 0%, #e0f2fe 70%, #f8fafc 100%); }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+    .hud {
+      position: absolute; top: 16px; left: 16px; right: 16px;
+      display: flex; justify-content: space-between; align-items: center;
+      pointer-events: none; z-index: 10;
+    }
+    .hud-pill {
+      background: rgba(15, 23, 42, 0.72); color: #fff; padding: 8px 14px;
+      border-radius: 999px; font-weight: 600; font-size: 14px; backdrop-filter: blur(6px);
+      display: flex; gap: 12px; align-items: center;
+    }
+    .admin-btn {
+      pointer-events: auto; cursor: pointer; border: none;
+      background: rgba(15, 23, 42, 0.72); color: #fff; padding: 8px 14px;
+      border-radius: 999px; font-weight: 600; font-size: 13px; backdrop-filter: blur(6px);
+    }
+    .admin-btn:hover { background: rgba(15, 23, 42, 0.9); }
+
+    /* Overlay Modals (Start / Game Over / Ad) */
+    .overlay {
+      position: absolute; inset: 0; background: rgba(15, 23, 42, 0.65);
+      display: flex; align-items: center; justify-content: center; z-index: 20;
+      backdrop-filter: blur(4px); padding: 16px;
+    }
+    .overlay.hidden { display: none; }
+    .modal {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 24px; max-width: 420px; width: 100%;
+      text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.4);
+    }
+    .modal h1 { font-size: 26px; margin-bottom: 8px; }
+    .modal p { color: var(--muted); font-size: 14px; margin-bottom: 16px; line-height: 1.5; }
+    .btn {
+      background: var(--accent); color: #0f172a; border: none; border-radius: 10px;
+      padding: 12px 22px; font-weight: 700; font-size: 15px; cursor: pointer; width: 100%;
+    }
+    .btn:hover { opacity: 0.92; }
+    .btn-secondary { background: var(--border); color: var(--text); margin-top: 8px; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-success { background: var(--success); color: #0f172a; }
+
+    .ad-box {
+      border: 1px dashed var(--border); border-radius: 12px; padding: 8px;
+      margin: 12px 0 16px; background: #0f172a; min-height: 150px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .ad-tag { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 6px; }
+    .ad-box img { max-width: 100%; max-height: 220px; border-radius: 8px; object-fit: contain; }
+
+    /* Admin Panel View */
+    #admin-view {
+      position: fixed; inset: 0; background: var(--bg); color: var(--text);
+      overflow-y: auto; z-index: 50; padding: 24px; display: none;
+    }
+    #admin-view.active { display: block; }
+    .admin-container { max-width: 1100px; margin: 0 auto; }
+    .admin-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 24px; flex-wrap: wrap; gap: 12px;
+      border-bottom: 1px solid var(--border); padding-bottom: 16px;
+    }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .stat-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px;
+    }
+    .stat-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .stat-value { font-size: 28px; font-weight: 800; margin-top: 6px; color: var(--accent); }
+    .panel {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 24px;
+    }
+    .panel h2 { font-size: 17px; margin-bottom: 14px; }
+    .form-group { margin-bottom: 12px; text-align: left; }
+    .form-group label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+    input[type="text"], input[type="password"], input[type="url"], input[type="file"] {
+      width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
+      background: #0f172a; color: var(--text); font-size: 14px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; }
+    .badge { padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .badge-live { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
+    .badge-done { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
+    .table-wrap { overflow-x: auto; max-height: 360px; overflow-y: auto; }
+    .inline-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .inline-actions .btn { width: auto; }
+    .status-msg { font-size: 13px; margin-top: 8px; color: var(--accent); }
+  </style>
+</head>
+<body>
+
+  <!-- GAME VIEW -->
+  <div id="game-view">
+    <div class="hud">
+      <div class="hud-pill">
+        <span>Score: <strong id="hud-score">0</strong></span>
+        <span>Time: <strong id="hud-time">0.0s</strong></span>
+        <span>Best: <strong id="hud-best">0</strong></span>
+      </div>
+      <button class="admin-btn" id="open-admin-btn">⚙ Admin</button>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Start / Pre-Match Modal -->
+    <div id="start-overlay" class="overlay">
+      <div class="modal">
+        <h1>✈️ Paper Plane Glide</h1>
+        <p>Hold <strong>Space / Up Arrow / Mouse / Touch</strong> to climb, release to glide. Dodge the obstacles!</p>
+        <div class="ad-box" id="start-ad-box">
+          <div class="ad-tag">Advertisement</div>
+          <a id="start-ad-link" href="#" target="_blank" rel="noopener">
+            <img id="start-ad-img" src="" alt="Sponsor Ad" />
+          </a>
+        </div>
+        <button class="btn" id="start-btn">Play Match</button>
+      </div>
+    </div>
+
+    <!-- Game Over / Match Ad Modal -->
+    <div id="gameover-overlay" class="overlay hidden">
+      <div class="modal">
+        <h1>Match Over</h1>
+        <p>
+          Score: <strong id="over-score" style="color:#fff">0</strong> &nbsp;|&nbsp;
+          Survived: <strong id="over-time" style="color:#fff">0.0s</strong>
+        </p>
+        <div class="ad-box" id="over-ad-box">
+          <div class="ad-tag">Match Sponsor</div>
+          <a id="over-ad-link" href="#" target="_blank" rel="noopener">
+            <img id="over-ad-img" src="" alt="Sponsor Ad" />
+          </a>
+        </div>
+        <button class="btn" id="retry-btn">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADMIN PANEL LOGIN -->
+  <div id="login-overlay" class="overlay hidden" style="z-index: 60;">
+    <div class="modal">
+      <h1>Admin Login</h1>
+      <p>Enter admin password to manage ads, view analytics, and configure Google Sheets.</p>
+      <div class="form-group">
+        <input type="password" id="admin-pass-input" placeholder="Password (default: 1234)" />
+      </div>
+      <button class="btn" id="login-btn">Unlock Admin Panel</button>
+      <button class="btn btn-secondary" id="cancel-login-btn">Back to Game</button>
+      <div id="login-error" class="status-msg" style="color:var(--danger)"></div>
+    </div>
+  </div>
+
+  <!-- ADMIN PANEL DASHBOARD -->
+  <div id="admin-view">
+    <div class="admin-container">
+      <div class="admin-header">
+        <div>
+          <h1>Admin Dashboard</h1>
+          <p style="color:var(--muted); font-size:13px;">Manage match ads, monitor live/completed sessions, and backup to Google Sheets</p>
+        </div>
+        <div class="inline-actions">
+          <button class="btn btn-secondary" id="refresh-admin-btn" style="margin:0;">Refresh</button>
+          <button class="btn" id="close-admin-btn" style="margin:0;">Back to Game</button>
+        </div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="grid-4">
+        <div class="stat-card">
+          <div class="stat-label">Total Plays</div>
+          <div class="stat-value" id="stat-total-plays">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Avg Duration Alive</div>
+          <div class="stat-value" id="stat-avg-duration">0.0s</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Sessions Live</div>
+          <div class="stat-value" id="stat-live" style="color:var(--success)">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Sessions Done</div>
+          <div class="stat-value" id="stat-done">0</div>
+        </div>
+      </div>
+
+      <!-- Ad Manager & Google Sheets Settings -->
+      <div class="grid-2">
+        <div class="panel">
+          <h2>Ad Image Settings</h2>
+          <div class="form-group">
+            <label>Upload Ad Image (saved locally & synced)</label>
+            <input type="file" id="ad-file-input" accept="image/*" />
+          </div>
+          <div class="form-group">
+            <label>Or Paste Ad Image URL</label>
+            <input type="url" id="ad-url-input" placeholder="https://example.com/banner.png" />
+          </div>
+          <div class="form-group">
+            <label>Ad Click Destination URL (optional)</label>
+            <input type="url" id="ad-link-input" placeholder="https://your-sponsor-site.com" />
+          </div>
+          <div style="margin:10px 0;">
+            <img id="admin-ad-preview" src="" alt="Ad Preview" style="max-height:110px; max-width:100%; border-radius:8px; border:1px solid var(--border);" />
+          </div>
+          <button class="btn" id="save-ad-btn">Save Ad Image</button>
+          <div id="ad-save-msg" class="status-msg"></div>
+        </div>
+
+        <div class="panel">
+          <h2>Google Sheets Backup Connection</h2>
+          <div class="form-group">
+            <label>Google Apps Script Web App URL</label>
+            <input type="url" id="sheet-url-input" placeholder="https://script.google.com/macros/s/XXXX/exec" />
+          </div>
+          <div class="form-group">
+            <label>Google Sheet ID (for reference)</label>
+            <input type="text" id="sheet-id-input" placeholder="1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms" />
+          </div>
+          <div class="form-group">
+            <label>Change Admin Password</label>
+            <input type="password" id="new-pass-input" placeholder="Leave blank to keep current (default: 1234)" />
+          </div>
+          <div class="inline-actions">
+            <button class="btn" id="save-sheet-btn">Save Connection</button>
+            <button class="btn btn-success" id="sync-all-btn">Backup All to Sheet</button>
+          </div>
+          <div id="sheet-status-msg" class="status-msg"></div>
+        </div>
+      </div>
+
+      <!-- Location & Device Stats -->
+      <div class="grid-2">
+        <div class="panel">
+          <h2>Location Stats</h2>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Location</th><th>Plays</th><th>Share</th></tr></thead>
+              <tbody id="location-stats-body"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="panel">
+          <h2>Device Stats</h2>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Device</th><th>Plays</th><th>Share</th></tr></thead>
+              <tbody id="device-stats-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Every Match Details -->
+      <div class="panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <h2 style="margin:0;">Every Match Details</h2>
+          <button class="btn btn-danger" id="clear-data-btn" style="width:auto; padding:6px 12px; font-size:12px;">Clear Local Logs</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Session ID</th>
+                <th>Status</th>
+                <th>Start Time</th>
+                <th>Duration</th>
+                <th>Score</th>
+                <th>Location</th>
+                <th>Device</th>
+              </tr>
+            </thead>
+            <tbody id="match-history-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ---------- CONFIG & STORAGE ----------
+    const STORAGE_KEYS = {
+      MATCHES: 'pp_matches_v1',
+      SETTINGS: 'pp_settings_v1',
+      BEST: 'pp_best_v1'
+    };
+
+    const DEFAULT_AD_SVG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="140" viewBox="0 0 360 140">
+        <rect width="360" height="140" rx="10" fill="#1e293b"/>
+        <text x="180" y="64" fill="#38bdf8" font-family="sans-serif" font-size="20" font-weight="bold" text-anchor="middle">Your Ad Here</text>
+        <text x="180" y="92" fill="#94a3b8" font-family="sans-serif" font-size="13" text-anchor="middle">Change this image in Admin Panel (Pass: 1234)</text>
+      </svg>`
+    );
+
+    function getSettings() {
+      try {
+        return {
+          adminPass: '1234',
+          adImage: DEFAULT_AD_SVG,
+          adLink: '',
+          sheetUrl: '',
+          sheetId: '',
+          ...JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTINGS) || '{}')
+        };
+      } catch {
+        return { adminPass: '1234', adImage: DEFAULT_AD_SVG, adLink: '', sheetUrl: '', sheetId: '' };
+      }
+    }
+
+    function saveSettings(s) {
+      localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(s));
+      applyAdUI();
+    }
+
+    function getMatches() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.MATCHES) || '[]'); }
+      catch { return []; }
+    }
+
+    function saveMatches(arr) {
+      localStorage.setItem(STORAGE_KEYS.MATCHES, JSON.stringify(arr));
+    }
+
+    // ---------- DEVICE & LOCATION ----------
+    function detectDevice() {
+      const ua = navigator.userAgent;
+      const isTablet = /iPad|Tablet/i.test(ua);
+      const isMobile = /Mobi|Android|iPhone/i.test(ua) && !isTablet;
+      const type = isTablet ? 'Tablet' : isMobile ? 'Mobile' : 'Desktop';
+      let os = 'Other';
+      if (/Windows/i.test(ua)) os = 'Windows';
+      else if (/Android/i.test(ua)) os = 'Android';
+      else if (/iPhone|iPad|iOS/i.test(ua)) os = 'iOS';
+      else if (/Mac OS/i.test(ua)) os = 'macOS';
+      else if (/Linux/i.test(ua)) os = 'Linux';
+      return `${type} (${os})`;
+    }
+
+    let cachedLocation = 'Unknown';
+    async function fetchLocation() {
+      try {
+        const res = await fetch('https://ipapi.co/json/');
+        if (res.ok) {
+          const data = await res.json();
+          cachedLocation = [data.city, data.country_name].filter(Boolean).join(', ') || 'Unknown';
+        }
+      } catch {
+        cachedLocation = 'Unknown';
+      }
+    }
+    fetchLocation();
+
+    // ---------- GOOGLE SHEETS BACKUP ----------
+    async function sendToGoogleSheet(payload) {
+      const { sheetUrl } = getSettings();
+      if (!sheetUrl) return false;
+      try {
+        await fetch(sheetUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        return true;
+      } catch (e) {
+        console.warn('Sheet sync failed:', e);
+        return false;
+      }
+    }
+
+    // ---------- AD DISPLAY ----------
+    function applyAdUI() {
+      const s = getSettings();
+      const img = s.adImage || DEFAULT_AD_SVG;
+      const link = s.adLink || '#';
+      ['start-ad-img', 'over-ad-img', 'admin-ad-preview'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.src = img;
+      });
+      ['start-ad-link', 'over-ad-link'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.href = link;
+          el.style.pointerEvents = s.adLink ? 'auto' : 'none';
+        }
+      });
+    }
+    applyAdUI();
+
+    // ---------- PAPER PLANE GAME ----------
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    let W, H;
+    function resize() {
+      W = canvas.width = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    let gameState = 'IDLE'; // IDLE | PLAYING | OVER
+    let holding = false;
+    let plane, obstacles, clouds, score, startTime, speed, animId, currentSessionId, bestScore;
+    bestScore = parseInt(localStorage.getItem(STORAGE_KEYS.BEST) || '0', 10);
+    document.getElementById('hud-best').textContent = bestScore;
+
+    function resetGame() {
+      plane = { x: Math.min(140, W * 0.22), y: H * 0.45, vy: 0, angle: 0, size: 18 };
+      obstacles = [];
+      clouds = Array.from({ length: 6 }, () => ({
+        x: Math.random() * W,
+        y: Math.random() * (H * 0.55),
+        r: 25 + Math.random() * 35,
+        speed: 0.4 + Math.random() * 0.5
+      }));
+      score = 0;
+      speed = 3.6;
+      startTime = Date.now();
+      currentSessionId = 'S-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+
+      // Log LIVE session
+      const matches = getMatches();
+      const newSession = {
+        sessionId: currentSessionId,
+        status: 'LIVE',
+        startTime: new Date().toISOString(),
+        duration: 0,
+        score: 0,
+        location: cachedLocation,
+        device: detectDevice()
+      };
+      matches.unshift(newSession);
+      saveMatches(matches);
+      sendToGoogleSheet({ action: 'upsert', match: newSession });
+    }
+
+    function endGame() {
+      if (gameState !== 'PLAYING') return;
+      gameState = 'OVER';
+      cancelAnimationFrame(animId);
+      const duration = Number(((Date.now() - startTime) / 1000).toFixed(1));
+      if (score > bestScore) {
+        bestScore = score;
+        localStorage.setItem(STORAGE_KEYS.BEST, bestScore);
+        document.getElementById('hud-best').textContent = bestScore;
+      }
+
+      // Mark session DONE
+      const matches = getMatches();
+      const idx = matches.findIndex(m => m.sessionId === currentSessionId);
+      let finishedMatch;
+      if (idx !== -1) {
+        matches[idx].status = 'DONE';
+        matches[idx].duration = duration;
+        matches[idx].score = score;
+        matches[idx].location = cachedLocation;
+        finishedMatch = matches[idx];
+        saveMatches(matches);
+      }
+      if (finishedMatch) sendToGoogleSheet({ action: 'upsert', match: finishedMatch });
+
+      document.getElementById('over-score').textContent = score;
+      document.getElementById('over-time').textContent = duration + 's';
+      document.getElementById('gameover-overlay').classList.remove('hidden');
+    }
+
+    let spawnTimer = 0;
+    function spawnObstacle() {
+      const gap = Math.max(150, 230 - score * 2);
+      const minTop = 70;
+      const maxTop = H - gap - 90;
+      const topH = Math.random() * Math.max(50, maxTop - minTop) + minTop;
+      obstacles.push({ x: W + 60, w: 58, topH, bottomY: topH + gap, passed: false });
+    }
+
+    function drawPlane(p) {
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.angle);
+      // Crisp white folded paper plane
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(26, 0);
+      ctx.lineTo(-18, -13);
+      ctx.lineTo(-10, 0);
+      ctx.lineTo(-18, 13);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Inner fold shadow
+      ctx.fillStyle = '#cbd5e1';
+      ctx.beginPath();
+      ctx.moveTo(26, 0);
+      ctx.lineTo(-10, 0);
+      ctx.lineTo(-18, 13);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function loop() {
+      if (gameState !== 'PLAYING') return;
+      ctx.clearRect(0, 0, W, H);
+
+      // Background clouds
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      clouds.forEach(c => {
+        c.x -= c.speed;
+        if (c.x + c.r < 0) { c.x = W + c.r; c.y = Math.random() * (H * 0.55); }
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+        ctx.arc(c.x + c.r * 0.7, c.y + 6, c.r * 0.7, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Physics
+      const gravity = 0.24;
+      const lift = -0.44;
+      plane.vy += holding ? lift : gravity;
+      plane.vy = Math.max(-6.5, Math.min(7.5, plane.vy));
+      plane.y += plane.vy;
+      plane.angle = Math.max(-0.5, Math.min(0.6, plane.vy * 0.08));
+
+      // Ground / Ceiling bounds
+      if (plane.y - 12 < 0 || plane.y + 12 > H) return endGame();
+
+      // Obstacles
+      speed = 3.6 + Math.min(4.5, score * 0.12);
+      spawnTimer++;
+      if (spawnTimer > Math.max(65, 115 - score * 1.5)) {
+        spawnObstacle();
+        spawnTimer = 0;
+      }
+
+      for (let i = obstacles.length - 1; i >= 0; i--) {
+        const o = obstacles[i];
+        o.x -= speed;
+
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(o.x, 0, o.w, o.topH);
+        ctx.fillRect(o.x, o.bottomY, o.w, H - o.bottomY);
+        ctx.fillStyle = '#0ea5e9';
+        ctx.fillRect(o.x - 4, o.topH - 10, o.w + 8, 10);
+        ctx.fillRect(o.x - 4, o.bottomY, o.w + 8, 10);
+
+        // Collision check
+        const hitX = plane.x + 16 > o.x && plane.x - 12 < o.x + o.w;
+        const hitY = plane.y - 9 < o.topH || plane.y + 9 > o.bottomY;
+        if (hitX && hitY) return endGame();
+
+        if (!o.passed && o.x + o.w < plane.x) {
+          o.passed = true;
+          score++;
+        }
+        if (o.x + o.w < -20) obstacles.splice(i, 1);
+      }
+
+      drawPlane(plane);
+
+      // Update HUD
+      document.getElementById('hud-score').textContent = score;
+      document.getElementById('hud-time').textContent = ((Date.now() - startTime) / 1000).toFixed(1) + 's';
+
+      animId = requestAnimationFrame(loop);
+    }
+
+    function startMatch() {
+      document.getElementById('start-overlay').classList.add('hidden');
+      document.getElementById('gameover-overlay').classList.add('hidden');
+      holding = false;
+      spawnTimer = 0;
+      resetGame();
+      gameState = 'PLAYING';
+      loop();
+    }
+
+    document.getElementById('start-btn').addEventListener('click', startMatch);
+    document.getElementById('retry-btn').addEventListener('click', startMatch);
+
+    // Controls
+    window.addEventListener('keydown', e => {
+      if (e.code === 'Space' || e.code === 'ArrowUp') { holding = true; }
+    });
+    window.addEventListener('keyup', e => {
+      if (e.code === 'Space' || e.code === 'ArrowUp') { holding = false; }
+    });
+    canvas.addEventListener('pointerdown', () => { if (gameState === 'PLAYING') holding = true; });
+    window.addEventListener('pointerup', () => { holding = false; });
+
+    // ---------- ADMIN PANEL ----------
+    const loginOverlay = document.getElementById('login-overlay');
+    const adminView = document.getElementById('admin-view');
+
+    function openAdminLogin() {
+      if (gameState === 'PLAYING') endGame();
+      document.getElementById('login-error').textContent = '';
+      document.getElementById('admin-pass-input').value = '';
+      loginOverlay.classList.remove('hidden');
+    }
+
+    document.getElementById('open-admin-btn').addEventListener('click', openAdminLogin);
+    document.getElementById('cancel-login-btn').addEventListener('click', () => loginOverlay.classList.add('hidden'));
+
+    document.getElementById('login-btn').addEventListener('click', () => {
+      const entered = document.getElementById('admin-pass-input').value;
+      const { adminPass } = getSettings();
+      if (entered === adminPass) {
+        loginOverlay.classList.add('hidden');
+        adminView.classList.add('active');
+        renderAdminDashboard();
+      } else {
+        document.getElementById('login-error').textContent = 'Incorrect password.';
+      }
+    });
+
+    document.getElementById('close-admin-btn').addEventListener('click', () => {
+      adminView.classList.remove('active');
+    });
+
+    document.getElementById('refresh-admin-btn').addEventListener('click', renderAdminDashboard);
+
+    // Save Ad
+    document.getElementById('ad-file-input').addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        document.getElementById('admin-ad-preview').src = ev.target.result;
+        document.getElementById('ad-url-input').value = '';
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById('save-ad-btn').addEventListener('click', () => {
+      const s = getSettings();
+      const urlVal = document.getElementById('ad-url-input').value.trim();
+      const linkVal = document.getElementById('ad-link-input').value.trim();
+      const previewSrc = document.getElementById('admin-ad-preview').src;
+      s.adImage = urlVal || previewSrc || DEFAULT_AD_SVG;
+      s.adLink = linkVal;
+      saveSettings(s);
+      sendToGoogleSheet({ action: 'ad_update', adImage: s.adImage.slice(0, 45000), adLink: s.adLink });
+      document.getElementById('ad-save-msg').textContent = 'Ad updated successfully!';
+      setTimeout(() => document.getElementById('ad-save-msg').textContent = '', 3000);
+    });
+
+    // Save Google Sheets Connection
+    document.getElementById('save-sheet-btn').addEventListener('click', () => {
+      const s = getSettings();
+      s.sheetUrl = document.getElementById('sheet-url-input').value.trim();
+      s.sheetId = document.getElementById('sheet-id-input').value.trim();
+      const newPass = document.getElementById('new-pass-input').value.trim();
+      if (newPass) s.adminPass = newPass;
+      saveSettings(s);
+      document.getElementById('new-pass-input').value = '';
+      document.getElementById('sheet-status-msg').textContent = 'Connection settings saved!';
+    });
+
+    document.getElementById('sync-all-btn').addEventListener('click', async () => {
+      const matches = getMatches();
+      const { sheetUrl } = getSettings();
+      if (!sheetUrl) {
+        document.getElementById('sheet-status-msg').textContent = 'Please save a Google Apps Script Web App URL first.';
+        return;
+      }
+      document.getElementById('sheet-status-msg').textContent = 'Syncing all records to Google Sheet...';
+      const ok = await sendToGoogleSheet({ action: 'bulk_sync', matches });
+      document.getElementById('sheet-status-msg').textContent = ok ? `Sent ${matches.length} matches to Google Sheet!` : 'Sync failed. Check URL.';
+    });
+
+    document.getElementById('clear-data-btn').addEventListener('click', () => {
+      if (confirm('Clear all local match logs? (Google Sheet backup stays safe)')) {
+        saveMatches([]);
+        renderAdminDashboard();
+      }
+    });
+
+    function renderAdminDashboard() {
+      const s = getSettings();
+      document.getElementById('ad-link-input').value = s.adLink || '';
+      document.getElementById('sheet-url-input').value = s.sheetUrl || '';
+      document.getElementById('sheet-id-input').value = s.sheetId || '';
+      applyAdUI();
+
+      const matches = getMatches();
+      const total = matches.length;
+      const live = matches.filter(m => m.status === 'LIVE').length;
+      const doneList = matches.filter(m => m.status === 'DONE');
+      const done = doneList.length;
+      const avgDur = done > 0 ? (doneList.reduce((acc, m) => acc + (Number(m.duration) || 0), 0) / done).toFixed(1) : '0.0';
+
+      document.getElementById('stat-total-plays').textContent = total;
+      document.getElementById('stat-avg-duration').textContent = avgDur + 's';
+      document.getElementById('stat-live').textContent = live;
+      document.getElementById('stat-done').textContent = done;
+
+      // Location & Device counts
+      const locMap = {};
+      const devMap = {};
+      matches.forEach(m => {
+        locMap[m.location || 'Unknown'] = (locMap[m.location || 'Unknown'] || 0) + 1;
+        devMap[m.device || 'Unknown'] = (devMap[m.device || 'Unknown'] || 0) + 1;
+      });
+
+      const fillStats = (map, elId) => {
+        const body = document.getElementById(elId);
+        const rows = Object.entries(map).sort((a, b) => b[1] - a[1]);
+        body.innerHTML = rows.length
+          ? rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td><td>${((v / total) * 100).toFixed(0)}%</td></tr>`).join('')
+          : '<tr><td colspan="3" style="color:var(--muted)">No data yet</td></tr>';
+      };
+      fillStats(locMap, 'location-stats-body');
+      fillStats(devMap, 'device-stats-body');
+
+      // Match history table
+      const histBody = document.getElementById('match-history-body');
+      histBody.innerHTML = matches.length
+        ? matches.map(m => `
+            <tr>
+              <td><code>${m.sessionId}</code></td>
+              <td><span class="badge ${m.status === 'LIVE' ? 'badge-live' : 'badge-done'}">${m.status}</span></td>
+              <td>${new Date(m.startTime).toLocaleString()}</td>
+              <td>${m.duration}s</td>
+              <td>${m.score}</td>
+              <td>${m.location}</td>
+              <td>${m.device}</td>
+            </tr>`).join('')
+        : '<tr><td colspan="7" style="color:var(--muted)">No matches played yet.</td></tr>';
+    }
+
+    if (window.location.hash === '#admin') openAdminLogin();
+  </script>
+</body>
+</html>
