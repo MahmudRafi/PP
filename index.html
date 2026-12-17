@@ -3,68 +3,79 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Paper Plane Glide</title>
+  <title>Neon Glider — Sci-Fi Paper Plane</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --card: #1e293b;
+      --bg: #030712;
+      --card: #0f172a;
       --text: #f8fafc;
       --muted: #94a3b8;
-      --accent: #38bdf8;
+      --accent: #22d3ee;
+      --neon-pink: #f472b6;
       --danger: #ef4444;
       --success: #22c55e;
-      --border: #334155;
+      --border: #1e293b;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body { background: var(--bg); color: var(--text); overflow: hidden; height: 100vh; width: 100vw; }
 
-    /* Game View */
-    #game-view { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg, #7dd3fc 0%, #e0f2fe 70%, #f8fafc 100%); }
+    /* Game View - Sci-Fi Space */
+    #game-view {
+      position: relative; width: 100%; height: 100%;
+      display: flex; align-items: center; justify-content: center;
+      background: radial-gradient(circle at 50% 20%, #1e1b4b 0%, #090d16 55%, #020617 100%);
+    }
     canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 
     .hud {
       position: absolute; top: 16px; left: 16px; right: 16px;
       display: flex; justify-content: space-between; align-items: center;
-      pointer-events: none; z-index: 10;
+      pointer-events: none; z-index: 10; gap: 8px;
     }
     .hud-pill {
-      background: rgba(15, 23, 42, 0.72); color: #fff; padding: 8px 14px;
-      border-radius: 999px; font-weight: 600; font-size: 14px; backdrop-filter: blur(6px);
+      background: rgba(15, 23, 42, 0.78); color: #e2e8f0; padding: 8px 14px;
+      border-radius: 999px; font-weight: 600; font-size: 13px; backdrop-filter: blur(8px);
+      border: 1px solid rgba(34, 211, 238, 0.3);
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.15);
       display: flex; gap: 12px; align-items: center;
     }
-    .admin-btn {
-      pointer-events: auto; cursor: pointer; border: none;
-      background: rgba(15, 23, 42, 0.72); color: #fff; padding: 8px 14px;
-      border-radius: 999px; font-weight: 600; font-size: 13px; backdrop-filter: blur(6px);
+    .hud-pill strong { color: var(--accent); }
+    .hud-actions { display: flex; gap: 8px; pointer-events: auto; }
+    .hud-btn {
+      cursor: pointer; border: 1px solid rgba(34, 211, 238, 0.35);
+      background: rgba(15, 23, 42, 0.82); color: #f8fafc; padding: 8px 14px;
+      border-radius: 999px; font-weight: 600; font-size: 13px; backdrop-filter: blur(8px);
+      transition: background 0.15s, box-shadow 0.15s;
     }
-    .admin-btn:hover { background: rgba(15, 23, 42, 0.9); }
+    .hud-btn:hover { background: rgba(34, 211, 238, 0.18); box-shadow: 0 0 12px rgba(34, 211, 238, 0.3); }
+    .hud-btn.hidden { display: none; }
 
-    /* Overlay Modals (Start / Game Over / Ad) */
+    /* Overlay Modals (Start / Pause / Game Over / Ad) */
     .overlay {
-      position: absolute; inset: 0; background: rgba(15, 23, 42, 0.65);
+      position: absolute; inset: 0; background: rgba(2, 6, 23, 0.72);
       display: flex; align-items: center; justify-content: center; z-index: 20;
-      backdrop-filter: blur(4px); padding: 16px;
+      backdrop-filter: blur(6px); padding: 16px;
     }
     .overlay.hidden { display: none; }
     .modal {
-      background: var(--card); border: 1px solid var(--border);
+      background: var(--card); border: 1px solid rgba(34, 211, 238, 0.35);
       border-radius: 16px; padding: 24px; max-width: 420px; width: 100%;
-      text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.4);
+      text-align: center; box-shadow: 0 0 40px rgba(34, 211, 238, 0.12), 0 20px 50px rgba(0,0,0,0.6);
     }
-    .modal h1 { font-size: 26px; margin-bottom: 8px; }
+    .modal h1 { font-size: 24px; margin-bottom: 8px; color: var(--accent); letter-spacing: 0.5px; }
     .modal p { color: var(--muted); font-size: 14px; margin-bottom: 16px; line-height: 1.5; }
     .btn {
-      background: var(--accent); color: #0f172a; border: none; border-radius: 10px;
+      background: var(--accent); color: #020617; border: none; border-radius: 10px;
       padding: 12px 22px; font-weight: 700; font-size: 15px; cursor: pointer; width: 100%;
     }
     .btn:hover { opacity: 0.92; }
     .btn-secondary { background: var(--border); color: var(--text); margin-top: 8px; }
     .btn-danger { background: var(--danger); color: #fff; }
-    .btn-success { background: var(--success); color: #0f172a; }
+    .btn-success { background: var(--success); color: #020617; }
 
     .ad-box {
-      border: 1px dashed var(--border); border-radius: 12px; padding: 8px;
-      margin: 12px 0 16px; background: #0f172a; min-height: 150px;
+      border: 1px dashed rgba(34, 211, 238, 0.3); border-radius: 12px; padding: 8px;
+      margin: 12px 0 16px; background: #020617; min-height: 150px;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
     }
     .ad-tag { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 6px; }
@@ -97,7 +108,7 @@
     .form-group label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
     input[type="text"], input[type="password"], input[type="url"], input[type="file"] {
       width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
-      background: #0f172a; color: var(--text); font-size: 14px;
+      background: #020617; color: var(--text); font-size: 14px;
     }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); }
@@ -119,9 +130,13 @@
       <div class="hud-pill">
         <span>Score: <strong id="hud-score">0</strong></span>
         <span>Time: <strong id="hud-time">0.0s</strong></span>
+        <span>Speed: <strong id="hud-speed">1.0x</strong></span>
         <span>Best: <strong id="hud-best">0</strong></span>
       </div>
-      <button class="admin-btn" id="open-admin-btn">⚙ Admin</button>
+      <div class="hud-actions">
+        <button class="hud-btn hidden" id="pause-btn">⏸ Pause</button>
+        <button class="hud-btn" id="open-admin-btn">⚙ Admin</button>
+      </div>
     </div>
 
     <canvas id="gameCanvas"></canvas>
@@ -129,22 +144,32 @@
     <!-- Start / Pre-Match Modal -->
     <div id="start-overlay" class="overlay">
       <div class="modal">
-        <h1>✈️ Paper Plane Glide</h1>
-        <p>Hold <strong>Space / Up Arrow / Mouse / Touch</strong> to climb, release to glide. Dodge the obstacles!</p>
+        <h1>🚀 NEON GLIDER</h1>
+        <p>Hold <strong>Space / Up Arrow / Mouse / Touch</strong> to engage thrusters, release to glide. Press <strong>P</strong> to pause.</p>
         <div class="ad-box" id="start-ad-box">
-          <div class="ad-tag">Advertisement</div>
+          <div class="ad-tag">Sponsored Transmission</div>
           <a id="start-ad-link" href="#" target="_blank" rel="noopener">
             <img id="start-ad-img" src="" alt="Sponsor Ad" />
           </a>
         </div>
-        <button class="btn" id="start-btn">Play Match</button>
+        <button class="btn" id="start-btn">Launch Match</button>
+      </div>
+    </div>
+
+    <!-- Pause Modal -->
+    <div id="pause-overlay" class="overlay hidden">
+      <div class="modal">
+        <h1>SYSTEM PAUSED</h1>
+        <p>Match is on hold. Ready to re-engage thrusters?</p>
+        <button class="btn" id="resume-btn">▶ Resume</button>
+        <button class="btn btn-secondary" id="restart-from-pause-btn">Restart Match</button>
       </div>
     </div>
 
     <!-- Game Over / Match Ad Modal -->
     <div id="gameover-overlay" class="overlay hidden">
       <div class="modal">
-        <h1>Match Over</h1>
+        <h1>SIGNAL LOST</h1>
         <p>
           Score: <strong id="over-score" style="color:#fff">0</strong> &nbsp;|&nbsp;
           Survived: <strong id="over-time" style="color:#fff">0.0s</strong>
@@ -155,7 +180,7 @@
             <img id="over-ad-img" src="" alt="Sponsor Ad" />
           </a>
         </div>
-        <button class="btn" id="retry-btn">Play Again</button>
+        <button class="btn" id="retry-btn">Re-Launch</button>
       </div>
     </div>
   </div>
@@ -166,7 +191,7 @@
       <h1>Admin Login</h1>
       <p>Enter admin password to manage ads, view analytics, and configure Google Sheets.</p>
       <div class="form-group">
-        <input type="password" id="admin-pass-input" placeholder="Password (default: 1234)" />
+        <input type="password" id="admin-pass-input" placeholder="Enter password" />
       </div>
       <button class="btn" id="login-btn">Unlock Admin Panel</button>
       <button class="btn btn-secondary" id="cancel-login-btn">Back to Game</button>
@@ -243,7 +268,7 @@
           </div>
           <div class="form-group">
             <label>Change Admin Password</label>
-            <input type="password" id="new-pass-input" placeholder="Leave blank to keep current (default: 1234)" />
+            <input type="password" id="new-pass-input" placeholder="Leave blank to keep current password" />
           </div>
           <div class="inline-actions">
             <button class="btn" id="save-sheet-btn">Save Connection</button>
@@ -311,9 +336,9 @@
 
     const DEFAULT_AD_SVG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
       `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="140" viewBox="0 0 360 140">
-        <rect width="360" height="140" rx="10" fill="#1e293b"/>
-        <text x="180" y="64" fill="#38bdf8" font-family="sans-serif" font-size="20" font-weight="bold" text-anchor="middle">Your Ad Here</text>
-        <text x="180" y="92" fill="#94a3b8" font-family="sans-serif" font-size="13" text-anchor="middle">Change this image in Admin Panel (Pass: 1234)</text>
+        <rect width="360" height="140" rx="10" fill="#0f172a" stroke="#22d3ee" stroke-opacity="0.4" stroke-width="2"/>
+        <text x="180" y="64" fill="#22d3ee" font-family="sans-serif" font-size="20" font-weight="bold" text-anchor="middle">Sponsor Banner</text>
+        <text x="180" y="92" fill="#94a3b8" font-family="sans-serif" font-size="13" text-anchor="middle">Upload your ad image in Admin Panel</text>
       </svg>`
     );
 
@@ -412,7 +437,7 @@
     }
     applyAdUI();
 
-    // ---------- PAPER PLANE GAME ----------
+    // ---------- SCI-FI PAPER PLANE GAME ----------
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
     let W, H;
@@ -423,27 +448,49 @@
     window.addEventListener('resize', resize);
     resize();
 
-    let gameState = 'IDLE'; // IDLE | PLAYING | OVER
+    const pauseBtn = document.getElementById('pause-btn');
+    const pauseOverlay = document.getElementById('pause-overlay');
+
+    let gameState = 'IDLE'; // IDLE | PLAYING | PAUSED | OVER
     let holding = false;
-    let plane, obstacles, clouds, score, startTime, speed, animId, currentSessionId, bestScore;
+    let plane, obstacles, stars, trail, score, startTime, pausedTime, pausedAt, speed, animId, currentSessionId, bestScore;
+    let spawnTimer = 0;
+
+    const BASE_SPEED = 2.2;  // Starts slow
+    const MAX_SPEED = 9.5;   // Ramps up fast
+
     bestScore = parseInt(localStorage.getItem(STORAGE_KEYS.BEST) || '0', 10);
     document.getElementById('hud-best').textContent = bestScore;
 
-    function resetGame() {
-      plane = { x: Math.min(140, W * 0.22), y: H * 0.45, vy: 0, angle: 0, size: 18 };
-      obstacles = [];
-      clouds = Array.from({ length: 6 }, () => ({
+    function initStars() {
+      stars = Array.from({ length: 75 }, () => ({
         x: Math.random() * W,
-        y: Math.random() * (H * 0.55),
-        r: 25 + Math.random() * 35,
-        speed: 0.4 + Math.random() * 0.5
+        y: Math.random() * H,
+        r: Math.random() * 1.8 + 0.4,
+        speedFactor: Math.random() * 0.65 + 0.15,
+        alpha: Math.random() * 0.7 + 0.3
       }));
-      score = 0;
-      speed = 3.6;
-      startTime = Date.now();
-      currentSessionId = 'S-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+    }
+    initStars();
 
-      // Log LIVE session
+    function getElapsedSeconds() {
+      const now = gameState === 'PAUSED' ? pausedAt : Date.now();
+      return Math.max(0, (now - startTime - pausedTime) / 1000);
+    }
+
+    function resetGame() {
+      plane = { x: Math.min(140, W * 0.22), y: H * 0.45, vy: 0, angle: 0 };
+      obstacles = [];
+      trail = [];
+      score = 0;
+      speed = BASE_SPEED;
+      spawnTimer = 0;
+      startTime = Date.now();
+      pausedTime = 0;
+      pausedAt = 0;
+      currentSessionId = 'S-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+      initStars();
+
       const matches = getMatches();
       const newSession = {
         sessionId: currentSessionId,
@@ -460,17 +507,20 @@
     }
 
     function endGame() {
-      if (gameState !== 'PLAYING') return;
+      if (gameState !== 'PLAYING' && gameState !== 'PAUSED') return;
+      const duration = Number(getElapsedSeconds().toFixed(1));
       gameState = 'OVER';
+      holding = false;
       cancelAnimationFrame(animId);
-      const duration = Number(((Date.now() - startTime) / 1000).toFixed(1));
+      pauseBtn.classList.add('hidden');
+      pauseOverlay.classList.add('hidden');
+
       if (score > bestScore) {
         bestScore = score;
         localStorage.setItem(STORAGE_KEYS.BEST, bestScore);
         document.getElementById('hud-best').textContent = bestScore;
       }
 
-      // Mark session DONE
       const matches = getMatches();
       const idx = matches.findIndex(m => m.sessionId === currentSessionId);
       let finishedMatch;
@@ -489,25 +539,84 @@
       document.getElementById('gameover-overlay').classList.remove('hidden');
     }
 
-    let spawnTimer = 0;
+    function togglePause() {
+      if (gameState === 'PLAYING') {
+        gameState = 'PAUSED';
+        pausedAt = Date.now();
+        holding = false;
+        cancelAnimationFrame(animId);
+        pauseBtn.textContent = '▶ Resume';
+        pauseOverlay.classList.remove('hidden');
+      } else if (gameState === 'PAUSED') {
+        pausedTime += Date.now() - pausedAt;
+        gameState = 'PLAYING';
+        pauseBtn.textContent = '⏸ Pause';
+        pauseOverlay.classList.add('hidden');
+        loop();
+      }
+    }
+
     function spawnObstacle() {
-      const gap = Math.max(150, 230 - score * 2);
-      const minTop = 70;
-      const maxTop = H - gap - 90;
+      const gap = Math.max(155, 240 - score * 2.2);
+      const minTop = 75;
+      const maxTop = H - gap - 95;
       const topH = Math.random() * Math.max(50, maxTop - minTop) + minTop;
-      obstacles.push({ x: W + 60, w: 58, topH, bottomY: topH + gap, passed: false });
+      obstacles.push({ x: W + 60, w: 54, topH, bottomY: topH + gap, passed: false });
+    }
+
+    function drawBackground() {
+      // Subtle sci-fi perspective grid floor glow
+      ctx.strokeStyle = 'rgba(34, 211, 238, 0.08)';
+      ctx.lineWidth = 1;
+      for (let y = 0; y < H; y += 60) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(W, y);
+        ctx.stroke();
+      }
+
+      // Parallax stars
+      stars.forEach(st => {
+        st.x -= speed * st.speedFactor * 0.6;
+        if (st.x < -5) { st.x = W + 5; st.y = Math.random() * H; }
+        ctx.fillStyle = `rgba(224, 242, 254, ${st.alpha})`;
+        ctx.beginPath();
+        ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
     }
 
     function drawPlane(p) {
+      // Neon thruster trail
+      trail.push({ x: p.x - 16, y: p.y, life: 1 });
+      if (trail.length > 22) trail.shift();
+      for (let i = 0; i < trail.length; i++) {
+        const t = trail[i];
+        t.x -= speed * 0.7;
+        t.life -= 0.05;
+        if (t.life > 0) {
+          ctx.fillStyle = holding
+            ? `rgba(244, 114, 182, ${t.life * 0.75})`
+            : `rgba(34, 211, 238, ${t.life * 0.55})`;
+          ctx.beginPath();
+          ctx.arc(t.x, t.y, t.life * (holding ? 6 : 4), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
       ctx.save();
       ctx.translate(p.x, p.y);
       ctx.rotate(p.angle);
-      // Crisp white folded paper plane
-      ctx.fillStyle = '#ffffff';
-      ctx.strokeStyle = '#64748b';
-      ctx.lineWidth = 1.5;
+
+      ctx.shadowColor = '#22d3ee';
+      ctx.shadowBlur = 16;
+
+      // Sleek sci-fi folded glider
+      ctx.fillStyle = '#e0f2fe';
+      ctx.strokeStyle = '#22d3ee';
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
-      ctx.moveTo(26, 0);
+      ctx.moveTo(28, 0);
       ctx.lineTo(-18, -13);
       ctx.lineTo(-10, 0);
       ctx.lineTo(-18, 13);
@@ -515,47 +624,63 @@
       ctx.fill();
       ctx.stroke();
 
-      // Inner fold shadow
-      ctx.fillStyle = '#cbd5e1';
+      // Inner neon wing fold
+      ctx.fillStyle = '#0891b2';
       ctx.beginPath();
-      ctx.moveTo(26, 0);
+      ctx.moveTo(28, 0);
       ctx.lineTo(-10, 0);
       ctx.lineTo(-18, 13);
       ctx.closePath();
       ctx.fill();
+
+      ctx.shadowBlur = 0;
       ctx.restore();
+    }
+
+    function drawObstacle(o) {
+      // Metallic sci-fi pylon body
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = '#22d3ee';
+      ctx.lineWidth = 2;
+      ctx.fillRect(o.x, 0, o.w, o.topH);
+      ctx.strokeRect(o.x, -2, o.w, o.topH + 2);
+
+      ctx.fillRect(o.x, o.bottomY, o.w, H - o.bottomY);
+      ctx.strokeRect(o.x, o.bottomY, o.w, H - o.bottomY + 2);
+
+      // Glowing magenta laser gate caps
+      ctx.shadowColor = '#f472b6';
+      ctx.shadowBlur = 14;
+      ctx.fillStyle = '#f472b6';
+      ctx.fillRect(o.x - 5, o.topH - 8, o.w + 10, 8);
+      ctx.fillRect(o.x - 5, o.bottomY, o.w + 10, 8);
+      ctx.shadowBlur = 0;
     }
 
     function loop() {
       if (gameState !== 'PLAYING') return;
       ctx.clearRect(0, 0, W, H);
 
-      // Background clouds
-      ctx.fillStyle = 'rgba(255,255,255,0.75)';
-      clouds.forEach(c => {
-        c.x -= c.speed;
-        if (c.x + c.r < 0) { c.x = W + c.r; c.y = Math.random() * (H * 0.55); }
-        ctx.beginPath();
-        ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
-        ctx.arc(c.x + c.r * 0.7, c.y + 6, c.r * 0.7, 0, Math.PI * 2);
-        ctx.fill();
-      });
+      const elapsed = getElapsedSeconds();
+      // Slow-to-fast smooth speed ramp based on score and survival time
+      speed = Math.min(MAX_SPEED, BASE_SPEED + score * 0.16 + elapsed * 0.045);
+
+      drawBackground();
 
       // Physics
-      const gravity = 0.24;
-      const lift = -0.44;
+      const gravity = 0.22;
+      const lift = -0.43;
       plane.vy += holding ? lift : gravity;
       plane.vy = Math.max(-6.5, Math.min(7.5, plane.vy));
       plane.y += plane.vy;
       plane.angle = Math.max(-0.5, Math.min(0.6, plane.vy * 0.08));
 
-      // Ground / Ceiling bounds
       if (plane.y - 12 < 0 || plane.y + 12 > H) return endGame();
 
-      // Obstacles
-      speed = 3.6 + Math.min(4.5, score * 0.12);
-      spawnTimer++;
-      if (spawnTimer > Math.max(65, 115 - score * 1.5)) {
+      // Consistent distance-based obstacle spacing regardless of speed
+      spawnTimer += speed;
+      const spacing = Math.max(290, 420 - score * 2.5);
+      if (spawnTimer >= spacing) {
         spawnObstacle();
         spawnTimer = 0;
       }
@@ -563,15 +688,8 @@
       for (let i = obstacles.length - 1; i >= 0; i--) {
         const o = obstacles[i];
         o.x -= speed;
+        drawObstacle(o);
 
-        ctx.fillStyle = '#334155';
-        ctx.fillRect(o.x, 0, o.w, o.topH);
-        ctx.fillRect(o.x, o.bottomY, o.w, H - o.bottomY);
-        ctx.fillStyle = '#0ea5e9';
-        ctx.fillRect(o.x - 4, o.topH - 10, o.w + 8, 10);
-        ctx.fillRect(o.x - 4, o.bottomY, o.w + 8, 10);
-
-        // Collision check
         const hitX = plane.x + 16 > o.x && plane.x - 12 < o.x + o.w;
         const hitY = plane.y - 9 < o.topH || plane.y + 9 > o.bottomY;
         if (hitX && hitY) return endGame();
@@ -587,7 +705,8 @@
 
       // Update HUD
       document.getElementById('hud-score').textContent = score;
-      document.getElementById('hud-time').textContent = ((Date.now() - startTime) / 1000).toFixed(1) + 's';
+      document.getElementById('hud-time').textContent = elapsed.toFixed(1) + 's';
+      document.getElementById('hud-speed').textContent = (speed / BASE_SPEED).toFixed(1) + 'x';
 
       animId = requestAnimationFrame(loop);
     }
@@ -595,22 +714,35 @@
     function startMatch() {
       document.getElementById('start-overlay').classList.add('hidden');
       document.getElementById('gameover-overlay').classList.add('hidden');
+      pauseOverlay.classList.add('hidden');
       holding = false;
-      spawnTimer = 0;
       resetGame();
       gameState = 'PLAYING';
+      pauseBtn.textContent = '⏸ Pause';
+      pauseBtn.classList.remove('hidden');
       loop();
     }
 
     document.getElementById('start-btn').addEventListener('click', startMatch);
     document.getElementById('retry-btn').addEventListener('click', startMatch);
+    document.getElementById('resume-btn').addEventListener('click', togglePause);
+    document.getElementById('restart-from-pause-btn').addEventListener('click', () => {
+      endGame();
+      startMatch();
+    });
+    pauseBtn.addEventListener('click', togglePause);
 
     // Controls
     window.addEventListener('keydown', e => {
-      if (e.code === 'Space' || e.code === 'ArrowUp') { holding = true; }
+      if (e.code === 'Space' || e.code === 'ArrowUp') {
+        if (gameState === 'PLAYING') holding = true;
+      }
+      if (e.code === 'KeyP' && (gameState === 'PLAYING' || gameState === 'PAUSED')) {
+        togglePause();
+      }
     });
     window.addEventListener('keyup', e => {
-      if (e.code === 'Space' || e.code === 'ArrowUp') { holding = false; }
+      if (e.code === 'Space' || e.code === 'ArrowUp') holding = false;
     });
     canvas.addEventListener('pointerdown', () => { if (gameState === 'PLAYING') holding = true; });
     window.addEventListener('pointerup', () => { holding = false; });
@@ -620,7 +752,7 @@
     const adminView = document.getElementById('admin-view');
 
     function openAdminLogin() {
-      if (gameState === 'PLAYING') endGame();
+      if (gameState === 'PLAYING') togglePause();
       document.getElementById('login-error').textContent = '';
       document.getElementById('admin-pass-input').value = '';
       loginOverlay.classList.remove('hidden');
@@ -722,7 +854,6 @@
       document.getElementById('stat-live').textContent = live;
       document.getElementById('stat-done').textContent = done;
 
-      // Location & Device counts
       const locMap = {};
       const devMap = {};
       matches.forEach(m => {
@@ -740,7 +871,6 @@
       fillStats(locMap, 'location-stats-body');
       fillStats(devMap, 'device-stats-body');
 
-      // Match history table
       const histBody = document.getElementById('match-history-body');
       histBody.innerHTML = matches.length
         ? matches.map(m => `
